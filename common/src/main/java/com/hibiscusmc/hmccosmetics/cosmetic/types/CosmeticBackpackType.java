@@ -87,6 +87,18 @@ public class CosmeticBackpackType extends Cosmetic implements CosmeticUpdateBeha
             }
         }
 
+        // giraffe (12-12 몸 크기): 사람 크기가 바뀌었으면 이미 보고 있는 사람에게도 거치대 크기를 다시 보낸다
+        //   (새로 보는 사람은 위에서 받음) — 바꾸지 않으면 등 치장이 옛 크기 그대로 남는다
+        if (user.getPlayer() != null) {
+            AttributeInstance scaleNow = user.getPlayer().getAttribute(Attribute.SCALE);
+            if (scaleNow != null && Math.abs(scaleNow.getValue() - backpackManager.getSentScale()) > 1.0E-6) {
+                backpackManager.setSentScale(scaleNow.getValue());
+                List<Player> oldViewers = new ArrayList<>(entityManager.getViewers());
+                oldViewers.removeAll(newViewers);
+                if (!oldViewers.isEmpty()) HMCCPacketManager.sendEntityScalePacket(firstArmorStandId, scaleNow.getValue(), oldViewers);
+            }
+        }
+
         // If true, it will send the riding packet to all players. If false, it will send the riding packet only to new players
         int[] existingPassengers = entity.getPassengers().stream()
                 .mapToInt(Entity::getEntityId)

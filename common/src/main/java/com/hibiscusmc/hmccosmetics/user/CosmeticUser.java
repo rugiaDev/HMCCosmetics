@@ -1,5 +1,7 @@
 package com.hibiscusmc.hmccosmetics.user;
 
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.LivingEntity;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
@@ -527,7 +529,16 @@ public class CosmeticUser implements CosmeticHolder {
         int index = slot == null ? 0 : Math.max(0, CosmeticSlot.BALLOON_SLOTS.indexOf(slot));
         int count = CosmeticSlot.BALLOON_SLOTS.size();
         double side = count <= 1 ? 0.45 : 0.45 * (1.0 - 2.0 * index / (count - 1));
-        return behindBody(side, base.getY() - 0.25 * index, BALLOON_BACK);
+        // giraffe (12-12 몸 크기): 사람 크기 배율만큼 높이 · 거리를 늘리고 줄인다 — 300% 사람 머리 속에 풍선이 묻히지 않게
+        double scale = playerScale();
+        return behindBody(side * scale, (base.getY() - 0.25 * index) * scale, BALLOON_BACK * scale);
+    }
+
+    /** giraffe: 사람 크기 배율 (크기 속성, 없으면 1) */
+    private double playerScale() {
+        if (!(getEntity() instanceof LivingEntity living)) return 1.0;
+        AttributeInstance attribute = living.getAttribute(Attribute.SCALE);
+        return attribute == null ? 1.0 : attribute.getValue();
     }
 
     /** giraffe: 풍선이 몸 뒤로 떨어진 거리 */

@@ -6,6 +6,7 @@ import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.util.MessagesUtil;
 import com.hibiscusmc.hmccosmetics.util.packets.HMCCPacketManager;
 import lombok.Getter;
+import lombok.Setter;
 import me.lojosho.hibiscuscommons.nms.NMSHandlers;
 import me.lojosho.hibiscuscommons.nms.NMSPacketBuilder;
 import me.lojosho.hibiscuscommons.packets.wrapper.PacketWrapper;
@@ -39,6 +40,10 @@ public class UserBackpackManager {
     /** giraffe: 이 담당이 그리는 등 치장 칸 (BACKPACK · BACKPACK_2 · BACKPACK_3) */
     @Getter
     private final CosmeticSlot slot;
+    /** giraffe (12-12 몸 크기): 이 거치대에 마지막으로 보낸 크기 배율 — 사람 크기가 바뀌면 이미 보는 사람에게도 다시 보낸다 */
+    @Setter
+    @Getter
+    private double sentScale = 1.0;
 
     public UserBackpackManager(CosmeticUser user) {
         this(user, CosmeticSlot.BACKPACK);
@@ -83,6 +88,7 @@ public class UserBackpackManager {
             if (scaleAttribute != null) {
                 scaleValue = scaleAttribute.getValue();
                 outsideBundle.add(packetBuilder.buildEntityAttributePacket(getFirstArmorStandId(), Attribute.SCALE, scaleValue));
+                this.sentScale = scaleValue;   // giraffe
             }
         }
 
