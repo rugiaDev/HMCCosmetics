@@ -18,6 +18,8 @@ import me.lojosho.hibiscuscommons.nms.NMSHandlers;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -39,6 +41,9 @@ public class UserBalloonManager {
     @Getter
     private UserBalloonPufferfish pufferfish;
     private final ArmorStand modelEntity;
+    /** giraffe (12-12 몸 크기): 풍선에 마지막으로 건 크기 배율 — 사람 크기가 바뀌면 다시 건다 */
+    @Getter
+    private double appliedScale = 1.0;
 
     public UserBalloonManager(CosmeticUser user, @NotNull Location location) {
         this.user = user;
@@ -124,6 +129,30 @@ public class UserBalloonManager {
         if (balloonType == BalloonType.ITEM) {
             modelEntity.getEquipment().setHelmet(cosmeticBalloonType.getItem());
         }
+    }
+
+    /**
+     * giraffe (12-12 몸 크기): 풍선 크기를 사람 크기 배율에 맞춘다 — 몸을 키우거나 줄이면 풍선도 같은 배율로.
+     * 그림 거치대(서버 엔티티)는 크기 속성을 바꾸면 보는 사람 모두에게 자동으로 가고, 줄 끝(손님 화면에만 있는 물고기)은
+     * 지금 보고 있는 사람에게 크기 패킷을 보낸다(새로 보는 사람은 띄울 때 {@link #sendScaleTo} 로 받는다). 같은 값이면 아무것도 안 한다.
+     */
+    public void applyScale(double scale) {
+        if (Math.abs(scale - appliedScale) < 1.0E-6) return;
+        appliedScale = scale;
+        AttributeInstance attribute = modelEntity.getAttribute(Attribute.SCALE);
+        if (attribute != null) attribute.setBaseValue(scale);
+        if (balloonType == BalloonType.MODELENGINE) {
+            ModeledEntity modeled = ModelEngineAPI.getModeledEntity(modelEntity);
+            if (modeled != null) modeled.getModels().values().forEach(model -> model.setScale(scale));
+        }
+        List<Player> viewers = new ArrayList<>(pufferfish.getViewers());
+        if (!viewers.isEmpty()) HMCCPacketManager.sendEntityScalePacket(getPufferfishBalloonId(), scale, viewers);   // 기본 크기로 돌아갈 때도 보낸다
+    }
+
+    /** giraffe (12-12 몸 크기): 줄 끝 물고기 크기를 보낸다 — 기본 크기면 보내지 않는다(띄울 때 기본값) */
+    public void sendScaleTo(List<Player> sendTo) {
+        if (sendTo.isEmpty() || Math.abs(appliedScale - 1.0) < 1.0E-6) return;
+        HMCCPacketManager.sendEntityScalePacket(getPufferfishBalloonId(), appliedScale, sendTo);
     }
 
     public void remove() {

@@ -523,19 +523,32 @@ public class CosmeticUser implements CosmeticHolder {
      * giraffe: 그 칸 풍선을 띄우는 자리 (사람 발 기준 세상 좌표 차이) — 늘 몸 뒤 (10-23 사용자: 줄이 몸 앞을 가로질러 거슬림).
      * 몸 방향(body yaw) 기준 뒤로 0.9, 높이는 치장 설정(balloon-offset y, 기본 3). 칸이 여럿이면 좌우로 벌리고 칸마다 0.25 씩 낮춘다
      * (2칸 = 오른쪽 뒤 · 왼쪽 뒤 대칭).
+     * <p>몸 크기와 상관없는 기본 크기(100%) 자리다 — 치장 창 미리보기는 캐릭터를 기본 크기로 그리므로 이 값을 쓴다(GDrop 치장 창).
+     * 게임에서 실제로 띄우는 자리는 {@link #scaledBalloonOffset}.
      */
     public @NotNull Vector balloonOffset(@NotNull CosmeticBalloonType type, @Nullable CosmeticSlot slot) {
+        return balloonOffset(type, slot, 1.0);
+    }
+
+    /**
+     * giraffe (12-12 몸 크기): 게임에서 풍선을 띄우는 자리 — 기본 자리의 높이 · 거리를 사람 크기 배율만큼 늘리고 줄인다
+     * (300% 사람 머리 속에 풍선이 묻히지 않게). 풍선 크기도 같은 배율이다({@link UserBalloonManager#applyScale}).
+     */
+    public @NotNull Vector scaledBalloonOffset(@NotNull CosmeticBalloonType type, @Nullable CosmeticSlot slot) {
+        return balloonOffset(type, slot, playerScale());
+    }
+
+    /* giraffe: 풍선 자리 계산 — scale = 사람 크기 배율 (1 = 기본 크기) */
+    private @NotNull Vector balloonOffset(@NotNull CosmeticBalloonType type, @Nullable CosmeticSlot slot, double scale) {
         Vector base = type.getBalloonOffset();
         int index = slot == null ? 0 : Math.max(0, CosmeticSlot.BALLOON_SLOTS.indexOf(slot));
         int count = CosmeticSlot.BALLOON_SLOTS.size();
         double side = count <= 1 ? 0.45 : 0.45 * (1.0 - 2.0 * index / (count - 1));
-        // giraffe (12-12 몸 크기): 사람 크기 배율만큼 높이 · 거리를 늘리고 줄인다 — 300% 사람 머리 속에 풍선이 묻히지 않게
-        double scale = playerScale();
         return behindBody(side * scale, (base.getY() - 0.25 * index) * scale, BALLOON_BACK * scale);
     }
 
-    /** giraffe: 사람 크기 배율 (크기 속성, 없으면 1) */
-    private double playerScale() {
+    /** giraffe: 사람 크기 배율 (크기 속성, 없으면 1) — 풍선 자리 · 크기를 여기에 맞춘다 */
+    public double playerScale() {
         if (!(getEntity() instanceof LivingEntity living)) return 1.0;
         AttributeInstance attribute = living.getAttribute(Attribute.SCALE);
         return attribute == null ? 1.0 : attribute.getValue();
@@ -779,7 +792,7 @@ public class CosmeticUser implements CosmeticHolder {
         spawnBalloon(cosmeticBalloonType, slot != null ? slot : CosmeticSlot.BALLOON);
     }
 
-    /** giraffe: 그 칸의 풍선을 띄운다 — 자리는 {@link #balloonOffset} */
+    /** giraffe: 그 칸의 풍선을 띄운다 — 자리는 {@link #scaledBalloonOffset}, 크기는 사람 크기 배율 */
     public void spawnBalloon(CosmeticBalloonType cosmeticBalloonType, CosmeticSlot slot) {
         if (balloonManagers.containsKey(slot)) return;
 
@@ -787,10 +800,11 @@ public class CosmeticUser implements CosmeticHolder {
         if (entity == null) return;   // giraffe: 나간 사람
 
         UserBalloonManager userBalloonManager1 = new UserBalloonManager(this, entity.getLocation());
-        userBalloonManager1.getModelEntity().teleport(entity.getLocation().add(balloonOffset(cosmeticBalloonType, slot)));
+        userBalloonManager1.getModelEntity().teleport(entity.getLocation().add(scaledBalloonOffset(cosmeticBalloonType, slot)));
 
         userBalloonManager1.spawnModel(cosmeticBalloonType, getCosmeticColor(slot));
         userBalloonManager1.addPlayerToModel(this, cosmeticBalloonType, getCosmeticColor(slot));
+        userBalloonManager1.applyScale(playerScale());   // giraffe (12-12 몸 크기): 풍선 크기도 사람 크기만큼
 
         balloonManagers.put(slot, userBalloonManager1);
     }

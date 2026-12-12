@@ -69,8 +69,10 @@ public class CosmeticBalloonType extends Cosmetic implements CosmeticUpdateBehav
             return;
         }
 
+        userBalloonManager.applyScale(user.playerScale());   // giraffe (12-12 몸 크기): 몸 크기가 바뀌면 풍선 크기도
+
         Location newLocation = entity.getLocation();
-        newLocation = newLocation.clone().add(user.balloonOffset(this, user.slotOf(this)));   // giraffe: 칸마다 자리
+        newLocation = newLocation.clone().add(user.scaledBalloonOffset(this, user.slotOf(this)));   // giraffe: 칸마다 자리 · 몸 크기만큼
         if (Settings.isBalloonHeadForward()) newLocation.setPitch(0);
 
         if (!user.isHidden() && showLead) {
@@ -82,6 +84,7 @@ public class CosmeticBalloonType extends Cosmetic implements CosmeticUpdateBehav
             }
             if (sendTo.isEmpty()) return;
             userBalloonManager.getPufferfish().spawnPufferfish(newLocation, sendTo);
+            userBalloonManager.sendScaleTo(sendTo);   // giraffe (12-12 몸 크기): 새로 보는 사람에게 줄 끝 크기
             userBalloonManager.mountLeashAnchor(user, sendTo);   // giraffe: 줄 고정점을 새로 보는 사람 화면에서 사람 위에 태운다
             HMCCPacketManager.sendLeashPacket(userBalloonManager.getPufferfishBalloonId(), userBalloonManager.getLeashHolderId(entity), sendTo);
         }
@@ -101,7 +104,7 @@ public class CosmeticBalloonType extends Cosmetic implements CosmeticUpdateBehav
 
         Location newLocation = entity.getLocation();
         Location currentLocation = userBalloonManager.getLocation();
-        newLocation = newLocation.clone().add(user.balloonOffset(this, user.slotOf(this)));   // giraffe: 칸마다 자리
+        newLocation = newLocation.clone().add(user.scaledBalloonOffset(this, user.slotOf(this)));   // giraffe: 칸마다 자리 · 몸 크기만큼
         if (Settings.isBalloonHeadForward()) newLocation.setPitch(0);
 
         // giraffe: 풍선을 받은 사람에게만 (주변 검색은 1초마다 dispatchUpdate 가 한다 — 움직일 때마다 찾지 않는다)
